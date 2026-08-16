@@ -1,0 +1,125 @@
+--// GOD MODE PERSONAL - ULTRA HP
+--// Solo funciona para el UserId indicado
+
+local Players = game:GetService("Players")
+
+local GOD_PLAYER_ID = 7477129533
+
+-- 1 seguido de 308 ceros aproximadamente
+local GOD_HEALTH = 10^308
+
+local function setupGodMode(player, character)
+	if player.UserId ~= GOD_PLAYER_ID then
+		return
+	end
+
+	local humanoid = character:WaitForChild("Humanoid")
+	local root = character:WaitForChild("HumanoidRootPart")
+
+	-- ==========================================
+	-- ♾️ VIDA ULTRA ALTA
+	-- ==========================================
+
+	humanoid.MaxHealth = GOD_HEALTH
+	humanoid.Health = GOD_HEALTH
+
+	local lastPosition = root.CFrame
+	local dead = false
+
+	-- ==========================================
+	-- 📍 GUARDAR POSICIÓN
+	-- ==========================================
+
+	task.spawn(function()
+		while character.Parent and not dead do
+
+			if root.Parent then
+				lastPosition = root.CFrame
+			end
+
+			task.wait()
+		end
+	end)
+
+	-- ==========================================
+	-- ❤️ RESTAURAR CUALQUIER PÉRDIDA DE VIDA
+	-- ==========================================
+
+	humanoid.HealthChanged:Connect(function(health)
+
+		if dead then
+			return
+		end
+
+		-- Incluso si pierde 1 HP,
+		-- vuelve inmediatamente al máximo.
+		if health < GOD_HEALTH then
+			humanoid.Health = GOD_HEALTH
+		end
+
+	end)
+
+	-- ==========================================
+	-- 💀 RESPawn DE EMERGENCIA
+	-- ==========================================
+
+	humanoid.Died:Connect(function()
+
+		if dead then
+			return
+		end
+
+		dead = true
+
+		-- Guardar posición exacta
+		if root and root.Parent then
+			lastPosition = root.CFrame
+		end
+
+		-- Respawn instantáneo
+		task.defer(function()
+
+			if player.Parent then
+
+				player:LoadCharacter()
+
+				local newCharacter = player.Character
+
+				if newCharacter then
+
+					local newRoot =
+						newCharacter:WaitForChild(
+							"HumanoidRootPart",
+							5
+						)
+
+					if newRoot then
+						newRoot.CFrame = lastPosition
+					end
+
+				end
+			end
+
+		end)
+
+	end)
+end
+
+local function setupPlayer(player)
+
+	player.CharacterAdded:Connect(function(character)
+		setupGodMode(player, character)
+	end)
+
+	if player.Character then
+		setupGodMode(player, player.Character)
+	end
+
+end
+
+Players.PlayerAdded:Connect(setupPlayer)
+
+for _, player in ipairs(Players:GetPlayers()) do
+	setupPlayer(player)
+end
+
